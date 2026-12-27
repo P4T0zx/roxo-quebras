@@ -1,0 +1,27 @@
+﻿TERMOS DE USO – ROXO QUEBRAS E PERDAS
+
+1. Sobre o aplicativo
+O Roxo – Quebras e Perdas é um sistema de uso interno para registrar e analisar quebras e perdas operacionais do Centro de Compras Roxo.
+
+2. Contas e acesso
+O acesso é feito por contas criadas pelo administrador. O administrador é responsável por definir quem pode criar, editar ou excluir registros e por manter as senhas em sigilo. Cada usuário responde pelo uso da sua conta.
+
+3. Dados
+Os dados ficam no banco de dados MySQL configurado pela própria empresa. O aplicativo não envia seus dados ao desenvolvedor. A única comunicação externa é a verificação de atualizações no GitHub. Fazer backups do banco é responsabilidade de quem administra o servidor.
+
+4. Atualizações
+O aplicativo pode baixar e instalar atualizações automaticamente. Ao aceitar estes termos, você concorda com esse funcionamento.
+
+5. Uso permitido
+O sistema deve ser usado apenas por colaboradores autorizados e para as finalidades da empresa. É proibido tentar burlar permissões, acessar contas de terceiros ou usar o sistema para fins ilícitos.
+
+6. Privacidade (LGPD)
+Os dados pessoais tratados (como nomes de usuário) são usados apenas para controle de acesso e auditoria interna. A empresa é a controladora desses dados e deve tratá-los conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).
+
+7. Garantia e responsabilidade
+O software é fornecido no estado em que se encontra, sem garantia de funcionamento ininterrupto. O desenvolvedor não responde por perdas decorrentes de falhas, ausência de backup ou uso indevido.
+
+8. Alterações
+Estes termos podem ser atualizados em novas versões do aplicativo. O uso continuado indica concordância.
+
+Ao continuar, você declara que leu e aceita estes termos.

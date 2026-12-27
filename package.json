@@ -1,0 +1,56 @@
+{
+ "name": "roxo-quebras",
+ "version": "1.0.0",
+ "description": "Roxo - Quebras e Perdas",
+ "main": "main.js",
+ "author": "Roxo",
+ "license": "UNLICENSED",
+ "scripts": {
+  "start": "node server.js",
+  "app": "electron .",
+  "dist": "electron-builder --win"
+ },
+ "dependencies": {
+  "bcryptjs": "^2.4.3",
+  "dotenv": "^16.4.5",
+  "electron-updater": "^6.3.9",
+  "express": "^4.19.2",
+  "jsonwebtoken": "^9.0.2",
+  "mysql2": "^3.9.7"
+ },
+ "devDependencies": {
+  "electron": "^31.0.0",
+  "electron-builder": "^24.13.3"
+ },
+ "build": {
+  "appId": "com.roxo.quebras",
+  "productName": "Roxo Quebras",
+  "files": [
+   "build/**",
+   "main.js",
+   "server.js",
+   "schema.sql",
+   "public/**",
+   "setup/**",
+   "package.json"
+  ],
+  "publish": [
+   {
+    "provider": "github"
+   }
+  ],
+  "win": {
+   "target": "nsis",
+   "icon": "build/icon.ico"
+  },
+  "nsis": {
+   "oneClick": false,
+   "allowToChangeInstallationDirectory": true,
+   "createDesktopShortcut": true,
+   "createStartMenuShortcut": true,
+   "license": "build/license.txt",
+   "artifactName": "Roxo-Quebras-Setup.exe",
+   "language": "1046"
+  }
+ }
+}
