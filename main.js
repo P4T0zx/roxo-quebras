@@ -18,7 +18,7 @@ ipcMain.handle('setup:save',async(_,c)=>{
  else{
   if([c.dbHost,c.dbUser,c.dbPass,c.dbName,c.admUser,c.admPass].some(v=>/[\r\n]/.test(v||'')))return{ok:false,error:'Os campos não podem ter quebra de linha.'};
   if(!c.admUser||/\s/.test(c.admUser))return{ok:false,error:'Usuário admin inválido (sem espaços).'};
-  if((c.admPass||'').length<6)return{ok:false,error:'A senha do admin precisa ter ao menos 6 caracteres.'};
+  {const e=require('./security').pwErr(c.admPass,c.admUser);if(e)return{ok:false,error:e}}
   const t=await testDb(c);if(!t.ok)return t;
   fs.writeFileSync(envFile,['APP_PORT='+(+c.appPort||3000),'DB_HOST='+q(c.dbHost||'localhost'),'DB_PORT='+(+c.dbPort||3306),'DB_USER='+q(c.dbUser),'DB_PASS='+q(c.dbPass||''),'DB_NAME='+q(c.dbName||'roxo_quebras'),
    'JWT_SECRET='+crypto.randomBytes(32).toString('hex'),'ADMIN_USER='+q(c.admUser),'ADMIN_PASS='+q(c.admPass)].join('\n')+'\n')}

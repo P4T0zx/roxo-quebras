@@ -20,7 +20,7 @@ button.pri{background:var(--pu);border-color:var(--pu);font-weight:600}button:di
 <div><label>Usuário do MySQL</label><input type="text" id="du" value="root"></div><div><label>Senha do MySQL</label><input type="password" id="dw"></div></div>
 <label>Nome do banco (será criado se não existir)</label><input type="text" id="dn" value="roxo_quebras"></fieldset>
 <fieldset><legend>Conta administradora (única e fixa)</legend><div class="g"><div><label>Usuário admin</label><input type="text" id="au" value="admin"></div><div><label>Porta do app</label><input type="number" id="pt" value="3000"></div>
-<div><label>Senha (mín. 6 caracteres)</label><input type="password" id="ap"></div><div><label>Confirmar senha</label><input type="password" id="ap2"></div></div></fieldset></div>
+<div><label>Senha forte (8+, Aa, 1-9, @#!)</label><input type="password" id="ap"></div><div><label>Confirmar senha</label><input type="password" id="ap2"></div></div></fieldset></div>
 <div id="cl" class="hide"><fieldset><legend>Servidor do Roxo</legend><label>Endereço do computador servidor</label><input type="text" id="url" placeholder="Ex.: 192.168.0.15:3000  ou  https://roxo.suaempresa.com"></fieldset></div>
 <div id="msg" class="hide" role="alert"></div>
 <div class="row"><button id="t" onclick="test()">Testar conexão</button><button id="s" class="pri" onclick="save()">Concluir e abrir o Roxo</button></div></div>

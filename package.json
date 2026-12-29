@@ -1,6 +1,6 @@
 {
  "name": "roxo-quebras",
- "version": "1.0.0",
+ "version": "1.1.0",
  "description": "Roxo - Quebras e Perdas",
  "main": "main.js",
  "author": "Roxo",
@@ -28,6 +28,7 @@
   "files": [
    "build/**",
    "main.js",
+   "security.js",
    "server.js",
    "schema.sql",
    "public/**",

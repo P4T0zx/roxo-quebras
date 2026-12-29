@@ -7,28 +7,39 @@ const SECRET=process.env.JWT_SECRET||'dev-secret';let db;
 const E=(r,c,m)=>r.status(c).json({error:m});
 const auth=perm=>async(req,res,next)=>{try{
   const t=jwt.verify((req.headers.authorization||'').slice(7),SECRET);
-  const[[u]]=await db.query('SELECT * FROM users WHERE id=?',[t.id]);if(!u)throw 0;
+  const[[u]]=await db.query('SELECT * FROM users WHERE id=?',[t.id]);if(!u||(t.tv||0)!==u.tv)throw 0;
   if(perm==='admin'&&!u.is_admin)return E(res,403,'Somente o administrador');
   if(perm&&perm!=='admin'&&!u.is_admin&&!u[perm])return E(res,403,'Sem permissão para esta ação');
-  req.u=u;next()}catch{E(res,401,'Faça login')}};
+  req.u=u;next()}catch{E(res,401,'Sessão encerrada. Entre novamente.')}};
 const pub=u=>({id:u.id,username:u.username,is_admin:!!u.is_admin,can_create:!!u.can_create,can_edit:!!u.can_edit,can_delete:!!u.can_delete});
 
-app.post('/api/login',async(req,res)=>{const{username,password}=req.body;
-  const[[u]]=await db.query('SELECT * FROM users WHERE username=?',[username||'']);
-  if(!u||!await bcrypt.compare(password||'',u.pass_hash))return E(res,401,'Usuário ou senha inválidos');
-  res.json({token:jwt.sign({id:u.id},SECRET,{expiresIn:'12h'}),user:pub(u)})});
+const sec=require('./security'),DUMMY=bcrypt.hashSync('x',10);
+if(process.env.TRUST_PROXY)app.set('trust proxy',1);
+app.post('/api/login',async(req,res)=>{const un=String(req.body.username||'').trim(),pw=String(req.body.password||''),ku=req.ip+'|'+un.toLowerCase(),ki='ip|'+req.ip;
+  const lock=()=>Math.max(sec.wait(ku),sec.wait(ki)),blocked=w=>res.status(429).json({error:`Muitas tentativas de login. Tente novamente em ${sec.fmt(w)}.`,retry:w});
+  let w=lock();if(w)return blocked(w);
+  const[[u]]=await db.query('SELECT * FROM users WHERE username=?',[un]);
+  if(!(await bcrypt.compare(pw,u?u.pass_hash:DUMMY))||!u){const e=sec.fail(ku,sec.MAXF);sec.fail(ki,20);w=lock();if(w)return blocked(w);
+    return res.status(401).json({error:'Usuário ou senha inválidos.',restam:Math.max(sec.MAXF-e.n,0)})}
+  sec.clear(ku);res.json({token:jwt.sign({id:u.id,tv:u.tv},SECRET,{expiresIn:'12h'}),user:pub(u)})});
 app.get('/api/me',auth(),(req,res)=>res.json(pub(req.u)));
 
 // Usuários (somente admin) — o admin fixo não pode ser criado/alterado por aqui
 app.get('/api/users',auth('admin'),async(_,res)=>res.json((await db.query('SELECT * FROM users WHERE is_admin=0'))[0].map(pub)));
 app.post('/api/users',auth('admin'),async(req,res)=>{const{username,password,can_create,can_edit,can_delete}=req.body;
-  if(!username||!password||password.length<4)return E(res,400,'Informe usuário e senha (mín. 4 caracteres)');
+  if(!username)return E(res,400,'Informe o nome de usuário.');
+  {const e=sec.pwErr(password,username);if(e)return E(res,400,e)}
   try{await db.query('INSERT INTO users(username,pass_hash,can_create,can_edit,can_delete) VALUES(?,?,?,?,?)',
     [username.trim(),await bcrypt.hash(password,10),+!!can_create,+!!can_edit,+!!can_delete]);res.json({ok:1})}
   catch{E(res,400,'Este usuário já existe')}});
-app.put('/api/users/:id',auth('admin'),async(req,res)=>{const b=req.body;
-  await db.query('UPDATE users SET can_create=?,can_edit=?,can_delete=? WHERE id=? AND is_admin=0',[+!!b.can_create,+!!b.can_edit,+!!b.can_delete,req.params.id]);
-  if(b.password)await db.query('UPDATE users SET pass_hash=? WHERE id=? AND is_admin=0',[await bcrypt.hash(b.password,10),req.params.id]);res.json({ok:1})});
+app.put('/api/users/:id',auth('admin'),async(req,res)=>{const b=req.body,id=req.params.id;
+  const[[t]]=await db.query('SELECT username FROM users WHERE id=? AND is_admin=0',[id]);if(!t)return E(res,404,'Conta não encontrada');
+  const f=k=>b[k]===undefined?null:+!!b[k];
+  await db.query('UPDATE users SET can_create=COALESCE(?,can_create),can_edit=COALESCE(?,can_edit),can_delete=COALESCE(?,can_delete) WHERE id=?',[f('can_create'),f('can_edit'),f('can_delete'),id]);
+  if(b.password){const e=sec.pwErr(b.password,t.username);if(e)return E(res,400,e);
+    // tv+1 invalida todos os logins ativos da conta (desconecta de todos os computadores)
+    await db.query('UPDATE users SET pass_hash=?,tv=tv+1 WHERE id=?',[await bcrypt.hash(b.password,10),id])}
+  res.json({ok:1})});
 app.delete('/api/users/:id',auth('admin'),async(req,res)=>{await db.query('DELETE FROM users WHERE id=? AND is_admin=0',[req.params.id]);res.json({ok:1})});
 
 // Produtos
@@ -69,9 +80,13 @@ app.get('/api/analytics',auth(),async(req,res)=>{
   await c.query(fs.readFileSync(__dirname+'/schema.sql','utf8').replace(/roxo_quebras/g,process.env.DB_NAME||'roxo_quebras'));await c.end();
   db=await mysql.createPool({host:process.env.DB_HOST,port:+process.env.DB_PORT||3306,user:process.env.DB_USER,password:process.env.DB_PASS,database:process.env.DB_NAME||'roxo_quebras'});
   await db.query("ALTER TABLE products ADD COLUMN setor VARCHAR(40) NOT NULL DEFAULT 'Hortifrúti'").catch(()=>{});
+  await db.query("ALTER TABLE users ADD COLUMN tv INT NOT NULL DEFAULT 0").catch(()=>{});
   // Admin fixo: recriado/atualizado a cada início com os dados do .env
-  const h=await bcrypt.hash(process.env.ADMIN_PASS||'admin123',10),a=process.env.ADMIN_USER||'admin';
-  await db.query(`INSERT INTO users(username,pass_hash,is_admin,can_create,can_edit,can_delete) VALUES(?,?,1,1,1,1)
-    ON DUPLICATE KEY UPDATE pass_hash=VALUES(pass_hash),is_admin=1`,[a,h]);
+  const pw=process.env.ADMIN_PASS||'admin123',a=process.env.ADMIN_USER||'admin';
+  if(sec.pwErr(pw,a))console.warn('AVISO: a senha do admin não atende às regras de senha forte. Troque no arquivo de configuração.');
+  const[[ex]]=await db.query('SELECT * FROM users WHERE username=?',[a]);
+  if(!ex)await db.query('INSERT INTO users(username,pass_hash,is_admin,can_create,can_edit,can_delete) VALUES(?,?,1,1,1,1)',[a,await bcrypt.hash(pw,10)]);
+  else if(!await bcrypt.compare(pw,ex.pass_hash))await db.query('UPDATE users SET pass_hash=?,is_admin=1,tv=tv+1 WHERE id=?',[await bcrypt.hash(pw,10),ex.id]);
+  else await db.query('UPDATE users SET is_admin=1 WHERE id=?',[ex.id]);
   app.listen(PORT,()=>console.log('Roxo rodando em http://localhost:'+PORT));
 })().catch(e=>{console.error('Erro ao iniciar (confira o .env e o MySQL):',e.message);if(process.versions.electron)global.startError=e.message;else process.exit(1)});

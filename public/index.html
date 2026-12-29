@@ -64,6 +64,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 28px;wi
 *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:8px}
 @media(max-width:1000px),(max-height:620px){body{overflow:auto}#app{height:auto;min-height:100vh}.grid{grid-template-rows:none}.tw{max-height:60vh}.sum{flex:none}#sum{max-height:260px}.plot{flex:none;height:240px}}
+.pwr{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px}.pwr span{color:var(--mu)}.pwr .ok{color:#4ade80}
+.lgw{margin-top:18px;padding:12px 14px;border-radius:12px;background:#3f1717;border:1px solid #7f1d1d;color:#fca5a5;font-size:13px;line-height:1.4}.btn:disabled{opacity:.5;cursor:not-allowed}
 </style></head><body>
 <div id="login"><div class="lg-bg"></div>
 <section class="lg-left"><div class="logo">Roxo<small>CENTRO DE COMPRAS</small></div>
@@ -71,7 +73,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 28px;wi
 <form class="lg-card" onsubmit="doLogin(event)"><h3>Entrar</h3><span class="mu sub">Acesse com a conta criada pelo administrador</span>
 <label for="lu">Usuário</label><input id="lu" autocomplete="username" required autofocus>
 <label for="lp">Senha</label><div class="pw"><input id="lp" type="password" autocomplete="current-password" required><button type="button" class="eye" id="eyeb" onclick="eye()" aria-label="Mostrar senha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-opacity=".5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg></button></div>
-<button class="btn pri lgbtn">Entrar</button></form></div>
+<div class="lgw hide" id="lgw" role="alert"></div><button class="btn pri lgbtn">Entrar</button></form></div>
 <div id="app" class="hide"><header><div class="logo">Roxo<small>CENTRO DE COMPRAS</small></div>
 <div style="display:flex;gap:10px;align-items:center"><button class="btn hide" id="ab" onclick="openAdmin()" style="height:44px">Administração</button><button class="btn iconb" onclick="toast('Sem notificações no momento.')" aria-label="Notificações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3a6 6 0 00-6 6v3.6L4.6 15.4A1 1 0 005.5 17h13a1 1 0 00.9-1.6L18 12.6V9a6 6 0 00-6-6zm-2 16a2 2 0 004 0z" fill="white" fill-opacity="0.45"/></svg></button><button class="btn chip" onclick="out()" aria-label="Sair da conta"><span class="av" id="av"></span><span id="who"></span><img alt='' src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E" width=14></button></div></header>
 <main><section class="hero"><button class="btn nav l" onclick="mv(-1)" aria-label="Mês anterior"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a1a1aa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><button class="btn nav r" onclick="mv(1)" aria-label="Próximo mês"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a1a1aa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -105,17 +107,18 @@ const ask=m=>box(m,{title:'Confirmar exclusão',ok:'Excluir',cancel:'Cancelar',t
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),2600)}
 async function api(p,method='GET',b){let r,j;try{r=await fetch('/api/'+p,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.token},body:b?JSON.stringify(b):undefined});j=await r.json()}
  catch{await box('Não foi possível falar com o servidor. Verifique se o Roxo está em execução.',{title:'Sem conexão'});throw 'net'}
- if(r.status===401&&S.me){await box('Sua sessão expirou. Entre novamente.',{title:'Sessão expirada'});logout();throw 401}
+ if(r.status===401&&S.me){await box(j.error||'Sua sessão expirou. Entre novamente.',{title:'Sessão encerrada'});logout();throw 401}
  if(!r.ok){await box(j.error||'Erro inesperado.');throw j.error}return j}
 const EYE1='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-opacity=".5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE0=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-opacity=".5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>`;
 function eye(){const i=$('lp'),h=i.type=='password';i.type=h?'text':'password';$('eyeb').innerHTML=h?EYE1:EYE0;$('eyeb').setAttribute('aria-label',h?'Ocultar senha':'Mostrar senha')}
 async function doLogin(e){e.preventDefault();let r,j;try{r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('lu').value,password:$('lp').value})});j=await r.json()}
  catch{return box('Servidor indisponível. Tente novamente em instantes.',{title:'Sem conexão'})}
- if(!r.ok)return box(j.error,{title:'Não foi possível entrar'});S.token=localStorage.tk=j.token;start(j.user)}
+ if(r.status===429)return lockUI(j.retry);
+ if(!r.ok)return box(j.error+(j.restam!=null&&j.restam<=3?` Restam ${j.restam} tentativa${j.restam==1?'':'s'} antes do bloqueio.`:''),{title:'Não foi possível entrar'});S.token=localStorage.tk=j.token;start(j.user)}
 function logout(){localStorage.removeItem('tk');location.reload()}
 async function boot(){if(!S.token)return;try{const r=await fetch('/api/me',{headers:{Authorization:'Bearer '+S.token}});if(!r.ok)throw 0;start(await r.json())}catch{localStorage.removeItem('tk')}}
 async function start(u){S.me=u;$('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=u.username+(u.is_admin?' (admin)':'');$('av').textContent=u.username[0].toUpperCase();
- $('ab').classList.toggle('hide',!u.is_admin);for(const i of['nb','nb2'])$(i).classList.toggle('hide',!(u.is_admin||u.can_create));S.P=await api('products');load()}
+ $('ab').classList.toggle('hide',!u.is_admin);for(const i of['nb','nb2'])$(i).classList.toggle('hide',!(u.is_admin||u.can_create));S.P=await api('products');load();setInterval(()=>api('me').catch(()=>{}),60000);addEventListener('focus',()=>api('me').catch(()=>{}))}
 async function load(){const q=[api(`losses?year=${S.y}&month=${S.m+1}`),api('analytics?year='+S.y)];if(S.view=='dia')q.push(api(`analytics?year=${S.y}&month=${S.m+1}`));
  [S.L,S.A,S.D]=await Promise.all(q);render()}
 function mv(d){S.m+=d;if(S.m<0){S.m=11;S.y--}if(S.m>11){S.m=0;S.y++}S.page=1;load()}
@@ -158,17 +161,27 @@ const cats=()=>[...new Set([...SET,...S.P.map(p=>p.setor)])];
 function fillProd(sel){const c=$('f0').value,ps=S.P.filter(p=>p.setor==c);$('f1').innerHTML=ps.map(p=>`<option value="${p.id}" ${p.id==sel?'selected':''}>${esc(p.name)} — ${R(p.price_kg)}/kg</option>`).join('')||'<option value="">Nenhum produto nesta categoria</option>'}
 async function saveLoss(id){if(!$('f1').value)return box('Esta categoria ainda não tem produtos. Peça ao administrador para cadastrar um produto nela.',{title:'Sem produtos',type:'ask'});const b={product_id:$('f1').value,kg:$('f2').value,codigo:$('f3').value,status:'Aprovado'};if($('f5'))b.created_at=$('f5').value;
  await api(id?'losses/'+id:'losses',id?'PUT':'POST',b);closeM();toast('Quebra salva.');if(b.created_at){const d=new Date(b.created_at);S.y=d.getFullYear();S.m=d.getMonth()}load()}
-async function openAdmin(){const U=await api('users');S.P=await api('products');
+async function openAdmin(){const U=await api('users');S.U=U;S.P=await api('products');
  modal(`<div class="hd"><h3 style="margin:0">Administração</h3><button class="btn sm" onclick="closeM()">Fechar</button></div>
- <h4>Nova conta</h4><label>Usuário</label><input id="nu"><label>Senha</label><input id="np" type="password">
+ <h4>Nova conta</h4><label>Usuário</label><input id="nu" oninput="pwHint($('np').value,this.value)"><label>Senha</label><input id="np" type="password" autocomplete="new-password" oninput="pwHint(this.value,$('nu').value)"><div class="pwr" id="pwr"></div>
  <label class="chk"><input type="checkbox" id="pc"> Pode criar quebras</label><label class="chk"><input type="checkbox" id="pe"> Pode editar a planilha</label><label class="chk"><input type="checkbox" id="pd"> Pode excluir da planilha</label>
  <button class="btn pri" style="margin-top:10px" onclick="addUser()">Criar conta</button>
  <h4>Contas (${U.length})</h4>${U.map(u=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--bd);padding:8px 0"><b style="flex:1">${esc(u.username)}</b>
  ${[['can_create','Criar'],['can_edit','Editar'],['can_delete','Excluir']].map(([k,n])=>`<label class="chk"><input type="checkbox" ${u[k]?'checked':''} onchange="perm(${u.id},this)" data-k="${k}"> ${n}</label>`).join('')}
- <button class="btn sm" onclick="rmUser(${u.id})">Remover</button></div>`).join('')||'<p class="mu">Nenhuma conta criada ainda.</p>'}
+ <button class="btn sm" onclick="openPwd(${u.id})">Trocar senha</button><button class="btn sm" onclick="rmUser(${u.id})">Remover</button></div>`).join('')||'<p class="mu">Nenhuma conta criada ainda.</p>'}
  <h4>Produtos (para testes)</h4><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="pn" placeholder="Nome" style="flex:2;min-width:120px"><input id="pp" type="number" step="0.01" placeholder="R$/kg" style="flex:1;min-width:80px">
  <select id="ps" style="flex:1;min-width:110px">${cats().map(s=>`<option>${esc(s)}</option>`).join('')}</select><button class="btn" onclick="addProd()">Adicionar</button></div>
  ${S.P.map(p=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0"><span style="flex:1">${esc(p.name)} <span class="mu">• ${esc(p.setor)}</span></span><span class="mu">${R(p.price_kg)}/kg</span><button class="btn sm" onclick="rmProd(${p.id})">×</button></div>`).join('')}`)}
+function pwHint(p,u){const r=[['8+ caracteres',p.length>=8],['maiúscula',/\p{Lu}/u.test(p)],['minúscula',/\p{Ll}/u.test(p)],['número',/\d/.test(p)],['símbolo',/[^\p{L}\p{N}]/u.test(p)]];
+ if(u&&u.length>=3)r.push(['sem o usuário',!p.toLowerCase().includes(u.toLowerCase())]);
+ $('pwr').innerHTML=r.map(([t,k])=>`<span class="${k?'ok':''}">${k?'✓':'○'} ${t}</span>`).join('')}
+function openPwd(id){const u=S.U.find(x=>x.id===id);S.pu=u.username;modal(`<h3 style="margin-top:0">Trocar senha de ${esc(u.username)}</h3><p class="mu" style="font-size:13px;line-height:1.5">Ao salvar, esta conta será <b>desconectada de todos os computadores</b> onde estiver logada.</p>
+ <label>Nova senha</label><input id="npw" type="password" autocomplete="new-password" oninput="pwHint(this.value,S.pu)"><div class="pwr" id="pwr"></div>
+ <div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end"><button class="btn" onclick="openAdmin()">Voltar</button><button class="btn pri" onclick="savePwd(${id})">Salvar nova senha</button></div>`);pwHint('',S.pu)}
+async function savePwd(id){await api('users/'+id,'PUT',{password:$('npw').value});toast('Senha alterada. A conta foi desconectada de todos os computadores.');openAdmin()}
+let wt;function lockUI(s){const b=document.querySelector('.lgbtn'),m=$('lgw');clearInterval(wt);if(s<=0){b.disabled=false;m.classList.add('hide');return}
+ b.disabled=true;m.classList.remove('hide');const end=Date.now()+s*1000,tick=()=>{const r=Math.ceil((end-Date.now())/1000);if(r<=0)return lockUI(0);
+ m.textContent='Login bloqueado por excesso de tentativas. Tente novamente em '+(r>=60?Math.floor(r/60)+'min '+String(r%60).padStart(2,'0')+'s':r+'s')+'.'};tick();wt=setInterval(tick,1000)}
 async function addUser(){await api('users','POST',{username:$('nu').value,password:$('np').value,can_create:$('pc').checked,can_edit:$('pe').checked,can_delete:$('pd').checked});toast('Conta criada.');openAdmin()}
 async function perm(id,el){const row=el.closest('div'),g=k=>row.querySelector(`[data-k=${k}]`).checked;await api('users/'+id,'PUT',{can_create:g('can_create'),can_edit:g('can_edit'),can_delete:g('can_delete')});toast('Permissões atualizadas.')}
 async function rmUser(id){if(await ask('Remover esta conta? A pessoa perderá o acesso.')){await api('users/'+id,'DELETE');openAdmin()}}
