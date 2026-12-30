@@ -1,37 +1,279 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Configuração inicial</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<style>
-:root{--bg:#121214;--tx:#ededf0;--mu:#8b8b96;--pu:#8b5cf6;--gl:rgba(255,255,255,.15);--st:rgba(255,255,255,.25)}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(55% 40% at 20% 0,rgba(139,92,246,.35),transparent 70%),var(--bg);color:var(--tx);font:14px system-ui,sans-serif;padding:28px}
-.w{max-width:640px;margin:auto}.logo{font:italic 800 30px system-ui;color:#7c3fd0}h1{margin:6px 0 4px}.mu{color:var(--mu)}.hide{display:none}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}.mode{border:1px solid var(--st);background:var(--gl);border-radius:14px;padding:14px;cursor:pointer;display:block}
-.mode:has(input:checked){border-color:var(--pu);background:rgba(139,92,246,.22)}.mode input{display:none}.mode b{display:block;margin-bottom:4px}.mode span{color:var(--mu);font-size:12px}
-fieldset{border:1px solid var(--st);border-radius:14px;margin:0 0 14px;padding:6px 16px 16px}legend{padding:0 8px;color:var(--mu);font-size:12px}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}label{display:block;margin:12px 0 5px;font-size:12px;color:var(--mu)}
-input[type=text],input[type=password],input[type=number]{width:100%;height:42px;background:var(--gl);border:1px solid var(--st);border-radius:12px;padding:0 12px;color:var(--tx);font:inherit}
-input:focus-visible,button:focus-visible{outline:2px solid var(--pu)}
-.row{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}button{height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--st);background:var(--gl);color:var(--tx);font:inherit;cursor:pointer}
-button.pri{background:var(--pu);border-color:var(--pu);font-weight:600}button:disabled{opacity:.5;cursor:wait}
-#msg{margin:10px 0;padding:12px 14px;border-radius:12px;line-height:1.4}#msg.err{background:#3f1717;color:#fca5a5;border:1px solid #7f1d1d}#msg.ok{background:#12372b;color:#86efac;border:1px solid #1f6b4f}
-</style></head><body><div class="w"><div class="logo">Roxo</div><h1>Configuração inicial</h1><p class="mu">Escolha como este computador vai usar o Roxo. Isso é feito só uma vez.</p>
-<div class="modes"><label class="mode"><input type="radio" name="m" value="server" checked><b>Servidor</b><span>Este computador guarda os dados. Precisa do MySQL instalado. Use em apenas UM computador.</span></label>
-<label class="mode"><input type="radio" name="m" value="client"><b>Cliente</b><span>Conectar ao Roxo de outro computador (o servidor) da sua rede.</span></label></div>
-<div id="sv"><fieldset><legend>Banco de dados MySQL</legend><div class="g"><div><label>Endereço</label><input type="text" id="dh" value="localhost"></div><div><label>Porta do MySQL</label><input type="number" id="dp" value="3306"></div>
-<div><label>Usuário do MySQL</label><input type="text" id="du" value="root"></div><div><label>Senha do MySQL</label><input type="password" id="dw"></div></div>
-<label>Nome do banco (será criado se não existir)</label><input type="text" id="dn" value="roxo_quebras"></fieldset>
-<fieldset><legend>Conta administradora (única e fixa)</legend><div class="g"><div><label>Usuário admin</label><input type="text" id="au" value="admin"></div><div><label>Porta do app</label><input type="number" id="pt" value="3000"></div>
-<div><label>Senha forte (8+, Aa, 1-9, @#!)</label><input type="password" id="ap"></div><div><label>Confirmar senha</label><input type="password" id="ap2"></div></div></fieldset></div>
-<div id="cl" class="hide"><fieldset><legend>Servidor do Roxo</legend><label>Endereço do computador servidor</label><input type="text" id="url" placeholder="Ex.: 192.168.0.15:3000  ou  https://roxo.suaempresa.com"></fieldset></div>
-<div id="msg" class="hide" role="alert"></div>
-<div class="row"><button id="t" onclick="test()">Testar conexão</button><button id="s" class="pri" onclick="save()">Concluir e abrir o Roxo</button></div></div>
-<script>
-const $=i=>document.getElementById(i),mode=()=>document.querySelector('input[name=m]:checked').value;
-document.querySelectorAll('input[name=m]').forEach(r=>r.onchange=()=>{$('sv').classList.toggle('hide',mode()!='server');$('cl').classList.toggle('hide',mode()!='client');show('')});
-function show(t,k='err'){const m=$('msg');m.className=t?k:'hide';m.textContent=t}
-const busy=b=>{$('t').disabled=$('s').disabled=b};
-const data=()=>mode()=='client'?{mode:'client',url:$('url').value.trim()}:{mode:'server',dbHost:$('dh').value.trim()||'localhost',dbPort:$('dp').value||'3306',dbUser:$('du').value.trim(),dbPass:$('dw').value,dbName:$('dn').value.trim()||'roxo_quebras',admUser:$('au').value.trim(),admPass:$('ap').value,appPort:$('pt').value||'3000'};
-async function test(){const d=data();if(d.mode=='client'&&!d.url)return show('Informe o endereço do servidor.');busy(true);show('Testando…','ok');
- const r=d.mode=='client'?await setup.ping(d.url):await setup.testDb(d);busy(false);r.ok?show(d.mode=='client'?'Servidor encontrado!':'Conexão com o MySQL funcionando!','ok'):show(r.error)}
-async function save(){const d=data();if(d.mode=='client'&&!d.url)return show('Informe o endereço do servidor.');if(d.mode=='server'&&d.admPass!==$('ap2').value)return show('As senhas do admin não conferem.');
- busy(true);const r=await setup.save(d);if(!r.ok){busy(false);show(r.error)}else show('Configuração salva! Abrindo o Roxo…','ok')}
-</script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Configuração inicial</title>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <style>
+      :root {
+        --bg: #121214;
+        --tx: #ededf0;
+        --mu: #8b8b96;
+        --pu: #8b5cf6;
+        --gl: rgba(255, 255, 255, 0.15);
+        --st: rgba(255, 255, 255, 0.25);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(55% 40% at 20% 0, rgba(139, 92, 246, 0.35), transparent 70%),
+          var(--bg);
+        color: var(--tx);
+        font:
+          14px system-ui,
+          sans-serif;
+        padding: 28px;
+      }
+      .w {
+        max-width: 640px;
+        margin: auto;
+      }
+      .logo {
+        font: italic 800 30px system-ui;
+        color: #7c3fd0;
+      }
+      h1 {
+        margin: 6px 0 4px;
+      }
+      .mu {
+        color: var(--mu);
+      }
+      .hide {
+        display: none;
+      }
+      .modes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin: 18px 0;
+      }
+      .mode {
+        border: 1px solid var(--st);
+        background: var(--gl);
+        border-radius: 14px;
+        padding: 14px;
+        cursor: pointer;
+        display: block;
+      }
+      .mode:has(input:checked) {
+        border-color: var(--pu);
+        background: rgba(139, 92, 246, 0.22);
+      }
+      .mode input {
+        display: none;
+      }
+      .mode b {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .mode span {
+        color: var(--mu);
+        font-size: 12px;
+      }
+      fieldset {
+        border: 1px solid var(--st);
+        border-radius: 14px;
+        margin: 0 0 14px;
+        padding: 6px 16px 16px;
+      }
+      legend {
+        padding: 0 8px;
+        color: var(--mu);
+        font-size: 12px;
+      }
+      .g {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 12px;
+      }
+      label {
+        display: block;
+        margin: 12px 0 5px;
+        font-size: 12px;
+        color: var(--mu);
+      }
+      input[type='text'],
+      input[type='password'],
+      input[type='number'] {
+        width: 100%;
+        height: 42px;
+        background: var(--gl);
+        border: 1px solid var(--st);
+        border-radius: 12px;
+        padding: 0 12px;
+        color: var(--tx);
+        font: inherit;
+      }
+      input:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--pu);
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        margin-top: 8px;
+      }
+      button {
+        height: 44px;
+        padding: 0 20px;
+        border-radius: 12px;
+        border: 1px solid var(--st);
+        background: var(--gl);
+        color: var(--tx);
+        font: inherit;
+        cursor: pointer;
+      }
+      button.pri {
+        background: var(--pu);
+        border-color: var(--pu);
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      #msg {
+        margin: 10px 0;
+        padding: 12px 14px;
+        border-radius: 12px;
+        line-height: 1.4;
+      }
+      #msg.err {
+        background: #3f1717;
+        color: #fca5a5;
+        border: 1px solid #7f1d1d;
+      }
+      #msg.ok {
+        background: #12372b;
+        color: #86efac;
+        border: 1px solid #1f6b4f;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="w">
+      <div class="logo">Roxo</div>
+      <h1>Configuração inicial</h1>
+      <p class="mu">Escolha como este computador vai usar o Roxo. Isso é feito só uma vez.</p>
+      <div class="modes">
+        <label class="mode"
+          ><input type="radio" name="m" value="server" checked /><b>Servidor</b
+          ><span
+            >Este computador guarda os dados. Precisa do MySQL instalado. Use em apenas UM
+            computador.</span
+          ></label
+        >
+        <label class="mode"
+          ><input type="radio" name="m" value="client" /><b>Cliente</b
+          ><span>Conectar ao Roxo de outro computador (o servidor) da sua rede.</span></label
+        >
+      </div>
+      <div id="sv">
+        <fieldset>
+          <legend>Banco de dados MySQL</legend>
+          <div class="g">
+            <div><label>Endereço</label><input type="text" id="dh" value="localhost" /></div>
+            <div><label>Porta do MySQL</label><input type="number" id="dp" value="3306" /></div>
+            <div><label>Usuário do MySQL</label><input type="text" id="du" value="root" /></div>
+            <div><label>Senha do MySQL</label><input type="password" id="dw" /></div>
+          </div>
+          <label>Nome do banco (será criado se não existir)</label
+          ><input type="text" id="dn" value="roxo_quebras" />
+        </fieldset>
+        <fieldset>
+          <legend>Conta administradora (única e fixa)</legend>
+          <div class="g">
+            <div><label>Usuário admin</label><input type="text" id="au" value="admin" /></div>
+            <div><label>Porta do app</label><input type="number" id="pt" value="3000" /></div>
+            <div>
+              <label>Senha forte (8+, Aa, 1-9, @#!)</label><input type="password" id="ap" />
+            </div>
+            <div><label>Confirmar senha</label><input type="password" id="ap2" /></div>
+          </div>
+        </fieldset>
+      </div>
+      <div id="cl" class="hide">
+        <fieldset>
+          <legend>Servidor do Roxo</legend>
+          <label>Endereço do computador servidor</label
+          ><input
+            type="text"
+            id="url"
+            placeholder="Ex.: 192.168.0.15:3000  ou  https://roxo.suaempresa.com"
+          />
+        </fieldset>
+      </div>
+      <div id="msg" class="hide" role="alert"></div>
+      <div class="row">
+        <button id="t" onclick="test()">Testar conexão</button
+        ><button id="s" class="pri" onclick="save()">Concluir e abrir o Roxo</button>
+      </div>
+    </div>
+    <script>
+      const $ = (i) => document.getElementById(i),
+        mode = () => document.querySelector('input[name=m]:checked').value;
+      document.querySelectorAll('input[name=m]').forEach(
+        (r) =>
+          (r.onchange = () => {
+            $('sv').classList.toggle('hide', mode() != 'server');
+            $('cl').classList.toggle('hide', mode() != 'client');
+            show('');
+          }),
+      );
+      function show(t, k = 'err') {
+        const m = $('msg');
+        m.className = t ? k : 'hide';
+        m.textContent = t;
+      }
+      const busy = (b) => {
+        $('t').disabled = $('s').disabled = b;
+      };
+      const data = () =>
+        mode() == 'client'
+          ? { mode: 'client', url: $('url').value.trim() }
+          : {
+              mode: 'server',
+              dbHost: $('dh').value.trim() || 'localhost',
+              dbPort: $('dp').value || '3306',
+              dbUser: $('du').value.trim(),
+              dbPass: $('dw').value,
+              dbName: $('dn').value.trim() || 'roxo_quebras',
+              admUser: $('au').value.trim(),
+              admPass: $('ap').value,
+              appPort: $('pt').value || '3000',
+            };
+      async function test() {
+        const d = data();
+        if (d.mode == 'client' && !d.url) return show('Informe o endereço do servidor.');
+        busy(true);
+        show('Testando…', 'ok');
+        const r = d.mode == 'client' ? await setup.ping(d.url) : await setup.testDb(d);
+        busy(false);
+        r.ok
+          ? show(
+              d.mode == 'client' ? 'Servidor encontrado!' : 'Conexão com o MySQL funcionando!',
+              'ok',
+            )
+          : show(r.error);
+      }
+      async function save() {
+        const d = data();
+        if (d.mode == 'client' && !d.url) return show('Informe o endereço do servidor.');
+        if (d.mode == 'server' && d.admPass !== $('ap2').value)
+          return show('As senhas do admin não conferem.');
+        busy(true);
+        const r = await setup.save(d);
+        if (!r.ok) {
+          busy(false);
+          show(r.error);
+        } else show('Configuração salva! Abrindo o Roxo…', 'ok');
+      }
+    </script>
+  </body>
+</html>
